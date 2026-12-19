@@ -43,12 +43,12 @@ Energy.describe()
 Energy['Source'].value_counts()
 
 y=Energy ['Source'].value_counts()
-labels=['wind','solar']
+labels=y.index
 plt.pie(y,labels=labels,autopct='%1.1f%%')
 plt.legend(loc='lower left')
 plt.show()
 
-sns.heatmap(Energy.corr(),annot=True)
+sns.heatmap(Energy.corr(numeric_only=True),annot=True)
 
 Energy ['Date'] = pd.to_datetime(Energy ['Date'])
 # Extract the year
@@ -88,7 +88,7 @@ fig.show()
 """**Data Cleaning and preprocessing**"""
 
 # Fill missing values with mean
-Energy.fillna(Energy.mean(), inplace=True)
+Energy.fillna(Energy.mean(numeric_only=True), inplace=True)
 Energy
 
 # Droping 'Date and Hour' column
@@ -99,7 +99,7 @@ Energy.dtypes
 # sorting the data based on the date and working hour
 
 Energy = Energy .sort_values(by=["Date","StartHour"])
-Energy  = Energy .reindex(list(range(len(Energy))))
+Energy = Energy.reset_index(drop=True)
 Energy .isnull().sum()
 
 null_rows = Energy [Energy .isnull().any(axis=1)]
@@ -146,8 +146,8 @@ plt.show()
 
 """2. Monthly Energy Production in Every Year"""
 
-month_order = {"JEnergy nuEnergy ry": 1, "FebruEnergy ry": 2, "MEnergy rch": 3, "Energy pril": 4, "MEnergy y": 5, "June": 6, "July": 7,
-               "Energy ugust": 8, "September": 9, "October": 10, "November": 11, "December": 12}
+from calendar import month_name
+month_order = list(month_name)[1:]
 
 year_month_production = Energy .groupby(by=["Source", "Year", "monthName"]).Production.sum().reset_index()
 # sorting values based on the months
@@ -156,19 +156,19 @@ year_month_production = year_month_production.sort_values(by="monthName", key=la
 years = sorted(year_month_production.Year.unique())
 
 plt.figure(figsize=(12, 18))
-plt.subplot(4, 2, 8)
+
 
 for i, year in enumerate(years):
 
     months = year_month_production[year_month_production.Year == year].monthName.unique()
-    plt.subplot(4, 2, i*2 + 1)
+    plt.subplot(len(years), 2, i*2 + 1)
 
     rule = lambda x: x[x.Year == year][x.Source == "Solar"]
     X_solar = rule(year_month_production).Production
     plt.pie(X_solar, labels=months, autopct='%1.1f%%')
     plt.title(f"{year} Solar Energy Production")
 
-    plt.subplot(4, 2, i*2 + 2)
+    plt.subplot(len(years), 2, i*2 + 2)
 
     rule = lambda x: x[x.Year == year][x.Source == "Wind"]
     X_wind = rule(year_month_production).Production
@@ -221,7 +221,7 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_
 
 
 
-model = DecisionTreeRegressor()
+model = DecisionTreeRegressor(random_state=42)
 model.fit(X_train, y_train)
 model
 
@@ -239,38 +239,6 @@ from sklearn.metrics import mean_squared_error
 
 mse = mean_squared_error(y_test, predictions)
 print('Mean Squared Error (MSE):', mse)
-
-real_time_data = [[2,8,2,2035]]
-
-# Predictions for real-time data
-real_time_predictions = model.predict(real_time_data)
-Solar = 1
-Wind = 2
-# Print the predictions
-def energy_predictions():
-      if real_time_data[0][0] == 1:
-          print('Predicted Solar Energy Production for Real-Time Data:  ',real_time_predictions)
-      elif real_time_data[0][0] == 2:
-          print('Predicted Wind Energy Production for Real-Time Data:  ',real_time_predictions)
-      else:
-          print('Unknown Energy Source. Cannot provide predictions.')
-energy_predictions()
-# Indicate if there's less or more production
-average_production = y_train.mean()  # Use the average production from the training data
-
-for prediction in real_time_predictions:
-    if prediction < average_production:
-        print('Less production - Kindly Minimize the supply')
-
-    elif prediction > average_production:
-        print('More production - Store more for low production seasons.')
-
-    else:
-        print('Production is average - Balance the supply and storage')
-
-# Adjust energy supply based on the area's production
-# This part would involve actions specific to your application, such as controlling energy supply based on production levels.
-# It depends on the context and what actions you need to take based on the predicted production levels.
 
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
@@ -409,20 +377,21 @@ def home():
 
 @app.route('/predict', methods=["POST"])
 def predict():
-    data = int(request.form.get())
-    source = data['Source']
-    month = data['monthName']
-    day = data['dayOfYear']
-    year = data['Year']
+    from datetime import date, timedelta
 
-    # Ensure the input features are in the correct format for prediction
-    input_features = [[source, month, day, year]]
-    input_features = pd.DataFrame(input_features, columns=['Source', 'monthName', 'dayOfYear', 'Year'])
+    data = request.get_json(silent=True) if request.is_json else request.form
+    fields = ["Source", "monthName", "dayOfYear", "Year"]
+    try:
+        values = [int(str(data[key])) for key in fields]
+        source, month, day, year = values
+        actual = date(year, 1, 1) + timedelta(days=day - 1)
+        if source not in (1, 2) or actual.year != year or month != actual.month - 1:
+            raise ValueError
+    except (TypeError, KeyError, ValueError, OverflowError):
+        return jsonify(error="Use Source 1 or 2, zero-based monthName, dayOfYear starting at 1 and a matching Year"), 400
 
-    p = model.predict(np.array(input_features))
-    output = round(p)
-
-    return jsonify({"energyProduced": output})
+    features = pd.DataFrame([values], columns=fields)
+    return jsonify(energyProduced=round(float(model.predict(features)[0]), 2))
 
 
 if __name__ == "__main__":

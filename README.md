@@ -12,6 +12,10 @@ flowchart LR
   style C fill:#28221e,stroke:#28221e,color:#ffffff
 ```
 
+## Weather check
+
+Run `python serve.py` and open http://127.0.0.1:8014. Select a city to fetch modelled wind speed and solar radiation from [Open-Meteo](https://open-meteo.com/). The weather panel uses no API key. It stays separate from the historical production model because the locations and features differ.
+
 ## Where to start
 
 ```bash
@@ -28,11 +32,13 @@ The script estimates production from energy source, month, day of year and year.
 In a fresh virtual environment, install the imported libraries.
 
 ```bash
-python -m pip install pandas numpy plotly matplotlib seaborn scikit-learn flask joblib xgboost
+python -m pip install -r requirements.txt
 python "renewable_energy_optimization (1).py"
 ```
 
 The script reads the bundled CSV and writes a local model in the working directory. It includes interactive plots and a local Flask service. Review notebook paths separately if using Colab.
+
+After training, send a JSON POST to `http://127.0.0.1:5000/predict` with `{"Source":2,"monthName":1,"dayOfYear":32,"Year":2023}`. Source 1 means solar and 2 means wind. Months start at zero. The endpoint serves the decision tree. Dates and inputs are checked before prediction.
 
 ## A better forecast test
 

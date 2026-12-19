@@ -26,7 +26,10 @@ import joblib
 import pickle
 import pandas as pd
 
-Energy = pd.read_csv('"I:\Cloudpioneers\Renewable energy optimization\renewable energy production (2).csv"')
+from pathlib import Path
+
+data_path = Path(__file__).resolve().with_name("renewable energy production (2).csv")
+Energy = pd.read_csv(data_path)
 Energy
 
 
@@ -394,9 +397,9 @@ axes[1, 1].set_ylabel('R2')
 plt.tight_layout()
 plt.show()
 
-with open('renewable_energy_model.pkl', 'wb') as model_file:
+with open('renewable_energy_model.local.pkl', 'wb') as model_file:
     pickle.dump(model, model_file)
-with open('renewable_energy_model.pkl', 'rb') as model_file:
+with open('renewable_energy_model.local.pkl', 'rb') as model_file:
     model = pickle.load(model_file)
 app = Flask(__name__)
 @app.route('/')
@@ -423,4 +426,4 @@ def predict():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="127.0.0.1", debug=False)

@@ -1,5 +1,19 @@
 # Renewable Energy Optimization
 
+**Applied ML** · [Portfolio](https://github.com/krsatyam90/product-portfolio)
+
+How should forecast uncertainty affect a storage decision?
+
+```mermaid
+flowchart LR
+  A["Solar and wind data"] --> B["Forecast"] --> C["Storage plan"]
+  style A fill:#fff2cb,stroke:#87532c,color:#241d18
+  style B fill:#ffcfba,stroke:#a23f20,color:#241d18
+  style C fill:#28221e,stroke:#28221e,color:#ffffff
+```
+
+**Suggested evaluation** — Compare against a simple persistence forecast on future periods. Inspect peak demand hours separately from the average.
+
 This repository provides a comprehensive solution for optimizing renewable energy utilization using advanced machine learning techniques. It combines predictive analytics for energy production with optimization algorithms for efficient energy storage and distribution, tailored specifically for solar and wind energy systems. The project focuses on solar and wind energy, aiming to maximize efficiency, minimize waste, and reduce dependency on fossil fuels. By addressing key challenges in renewable energy integration, this initiative contributes to climate change mitigation and sustainable development.
 
 ---
@@ -135,4 +149,3 @@ This project is licensed under the MIT License. See the LICENSE file for details
 ---
 
 For inquiries or further collaboration, please contact the repository maintainers or create a discussion thread in the repository.
-
